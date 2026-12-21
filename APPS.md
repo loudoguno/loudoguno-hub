@@ -16,6 +16,12 @@ This repository contains public data for all loudog.uno web applications.
 - URL: https://loudog.uno/gen-trivia
 - [Changelog](./gen-trivia/changelog)
 
+### Piano Hero
+**Status:** Beta | **First Released:** Dec 2026
+- Description: Falling-notes piano trainer for a real piano (mic pitch detection, MIDI keyboard, touch); Christmas carols and classics
+- URL: https://raw.githack.com/loudoguno/loudoguno-hub/main/piano-hero/index.html
+- [README](./piano-hero/README.md)
+
 ## Data Structure
 
 Each app has its own directory containing:
