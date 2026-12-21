@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Piano Hero</title>
-<meta name="claude:search" content="A falling-notes piano trainer in the style of Guitar Hero and Synthesia. Pick a song, watch colored notes fall onto an on-screen keyboard and play them on a real piano heard through the microphone, a plugged-in MIDI keyboard, by touch, or with a computer keyboard. Includes Christmas carols and classic beginner songs, Watch, Learn and Play modes with scoring and streaks, a snowy night theme, MIDI file import and an optional camera view of your hands with finger tracking.">
+<meta name="claude:search" content="A falling-notes piano trainer in the style of Guitar Hero and Synthesia. Pick a song, watch colored notes fall onto an on-screen keyboard and play them on a real piano heard through the microphone, a plugged-in MIDI keyboard, by touch, or with a computer keyboard. Colored key stickers can be matched on screen. Includes Christmas carols and classic beginner songs, Watch, Learn and Play modes with scoring and streaks, a snowy night theme, MIDI file import and an optional camera view of your hands with finger tracking.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -59,6 +59,7 @@ main{position:relative;flex:1;min-height:0;overflow:hidden}
 #start p{margin:0 auto 16px;color:#e7efe9;text-shadow:0 1px 8px #000;max-width:440px}
 #start .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 #start button.gold{font-size:20px;min-height:56px;padding:0 34px;border-radius:16px}
+#stickDone{position:absolute;left:50%;top:62px;transform:translateX(-50%);z-index:5;background:#ff8a1f;border-color:#ff8a1f;color:#1b1405;font-weight:600}
 #skipBtn{position:absolute;left:max(14px,env(safe-area-inset-left));top:92px;z-index:3;background:#000000a0}
 #toast{position:absolute;left:50%;top:70px;transform:translateX(-50%);background:#000000d0;border:1px solid #ffffff2a;border-radius:14px;padding:10px 16px;max-width:min(92%,560px);font-size:15px;display:none;z-index:6;text-align:center}
 #toast.show{display:block}
@@ -133,6 +134,7 @@ main{position:relative;flex:1;min-height:0;overflow:hidden}
     <div class="row"><button class="gold" id="goBtn">Start</button><button id="pickBtn2">Pick a song</button></div>
   </div>
   <button id="skipBtn" hidden>Skip this note</button>
+  <button id="stickDone" hidden>Done placing stickers</button>
   <div id="toast"></div>
 </main>
 
@@ -157,10 +159,11 @@ main{position:relative;flex:1;min-height:0;overflow:hidden}
       <label for="sens">Mic sensitivity<span class="d">Raise it if soft notes are missed; lower it in a noisy room</span></label><input type="range" id="sens" min="0" max="1" step="0.05" value="0.5">
       <label for="look">Note fall speed<span class="d">How far ahead you can see</span></label><input type="range" id="look" min="1.5" max="5" step="0.25" value="3">
       <label for="vol">App volume</label><input type="range" id="vol" min="0" max="1" step="0.05" value="0.8">
+      <span>Key stickers<span class="d">Put colored stickers on your real piano's keys, then tap the same keys here. Notes for those keys fall in the sticker's color, so on a small screen you just look for the color.</span></span><span style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button id="stickEdit">Place stickers</button><button id="stickClear">Clear</button></span>
     </div>
     <h3>How to play</h3>
-    <p class="note" style="margin-top:0"><b>Watch</b> plays the song for you. <b>Learn</b> pauses until you play each note. <b>Play</b> keeps the beat and scores you: Perfect, Good, Miss, with a streak multiplier.<br>Play on your real piano with <b>Piano mic</b> (one note at a time works best), plug in a <b>MIDI keyboard</b> (Chrome or Edge on a computer; the app makes the sound), tap the on-screen keys, or use a computer keyboard (Z–M and Q–] rows). Space starts and pauses.</p>
-    <div class="prov">Made 2026-12-20 23:15 ET by Claude (Opus 5.5) from a claude.ai voice chat with Lou · built in Claude's cloud workspace · v2 (MIDI keyboard mode) 2026-12-21</div>
+    <p class="note" style="margin-top:0"><b>Watch</b> plays the song for you. <b>Learn</b> pauses until you play each note. <b>Play</b> keeps the beat and scores you: Perfect, Good, Miss, with a streak multiplier.<br>Play on your real piano with <b>Piano mic</b> (one note at a time works best), plug in a <b>MIDI keyboard</b> (Chrome or Edge on a computer; the app makes the sound), tap the on-screen keys, or use a computer keyboard (Z–M and Q–] rows). Space starts and pauses. Small screen? Use <b>Key stickers</b> in Settings.</p>
+    <div class="prov">Made 2026-12-20 23:15 ET by Claude (Opus 5.5) from a claude.ai voice chat with Lou · built in Claude's cloud workspace · v3 (key stickers) 2026-12-21</div>
   </div>
 </div>
 
@@ -186,6 +189,7 @@ const BLACK = [0,1,0,1,0,0,1,0,1,0,1,0];
 const PC = {C:0,D:2,E:4,F:5,G:7,A:9,B:11};
 const COL = {R:'#ff4f62',L:'#59b8ff',Rl:'#ffb3bc',Ll:'#bfe3ff',gold:'#ffd66b',ok:'#6dffa8',bad:'#ff5a5a',miss:'#55665f'};
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const STICK = ['#ff8a1f','#2fd17c','#3aa0ff','#ff5fa2','#ffd23f','#a77bff'], STICK_N = ['orange','green','blue','pink','yellow','purple'];
 
 // ---------- songs (melodies of public-domain tunes) ----------
 const CB = 'E4/1 E4/1 E4/2 E4/1 E4/1 E4/2 E4/1 G4/1 C4/1.5 D4/0.5 E4/4 F4/1 F4/1 F4/1.5 F4/0.5 F4/1 E4/1 E4/1 E4/0.5 E4/0.5 E4/1 D4/1 D4/1 E4/1 D4/2 G4/2 E4/1 E4/1 E4/2 E4/1 E4/1 E4/2 E4/1 G4/1 C4/1.5 D4/0.5 E4/4 F4/1 F4/1 F4/1.5 F4/0.5 F4/1 E4/1 E4/1 E4/0.5 E4/0.5 G4/1 G4/1 F4/1 D4/1 C4/4';
@@ -226,7 +230,7 @@ const SONGS = [
 // ---------- state ----------
 const S = {song:null,notes:[],groups:[],mode:'learn',hands:'both',speed:1,t:0,playing:false,dur:0,lo:48,hi:72,
   gi:0,waiting:false,chase:0,ai:0,autos:[],score:0,streak:0,bestStreak:0,perfect:0,good:0,miss:0,wrong:0,hits:0,started:0,
-  look:3,labels:true,names:true,vol:0.8,forgive:true,mute:true,sens:0.5,down:new Map(),flash:new Map(),autoOn:new Map()};
+  stickers:{},stickerEdit:false,look:3,labels:true,names:true,vol:0.8,forgive:true,mute:true,sens:0.5,down:new Map(),flash:new Map(),autoOn:new Map()};
 const store = {get(k,d){try{const v=localStorage.getItem('ph:'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('ph:'+k,JSON.stringify(v))}catch(e){}}};
 Object.assign(S, store.get('prefs',{}));
 const savePrefs = () => store.set('prefs',{look:S.look,labels:S.labels,names:S.names,vol:S.vol,forgive:S.forgive,mute:S.mute,sens:S.sens,speed:S.speed,mode:S.mode});
@@ -356,7 +360,8 @@ function draw(dt, now) {
     const pad = k.b ? 1 : 2.5, x = k.x + pad, w = k.w - pad * 2;
     const r = req(n) || S.mode === 'watch';
     let c = n.h === 'L' ? COL.L : COL.R;
-    if (n.s === 2 || n.s === 4) c = COL.miss; else if (n.s === 1) c = n.h === 'L' ? COL.Ll : COL.Rl;
+    const stk = S.stickers[n.m];
+    if (n.s === 2 || n.s === 4) c = COL.miss; else if (n.s === 1) c = n.h === 'L' ? COL.Ll : COL.Rl; else if (stk != null) c = STICK[stk];
     cx.globalAlpha = r ? 1 : 0.32;
     if (n.g === wg && n.s === 0 && r) { cx.shadowColor = COL.gold; cx.shadowBlur = 12 + 10 * pulse; }
     cx.fillStyle = c; rr(x, y, w, h, 6); cx.fill();
@@ -392,6 +397,7 @@ function draw(dt, now) {
       cx.fillText(c0 ? nameOf(k.m, true) : nameOf(k.m), k.x + k.w / 2, H - 16);
       if (k.m === 60) { cx.fillStyle = COL.gold; cx.beginPath(); cx.arc(k.x + k.w / 2, H - 34, 4, 0, 6.29); cx.fill(); }
     }
+    if (S.stickers[k.m] != null) { cx.fillStyle = STICK[S.stickers[k.m]]; cx.beginPath(); cx.arc(k.x + k.w / 2, hitY + bkH + (kbH - bkH) * 0.42, Math.min(11, k.w * 0.3), 0, 6.29); cx.fill(); cx.strokeStyle = 'rgba(0,0,0,.35)'; cx.lineWidth = 1; cx.stroke(); }
     if (kbdLabels && kbdRev[k.m]) { cx.fillStyle = '#4a6b62'; cx.font = '500 11px Fredoka, system-ui'; cx.fillText(kbdRev[k.m].toUpperCase(), k.x + k.w / 2, hitY + bkH + 14); }
   }
   for (const k of keys) if (k.b) {
@@ -399,6 +405,7 @@ function draw(dt, now) {
     cx.fillStyle = l || '#17191d'; rr(k.x, hitY, k.w, bkH, 4); cx.fill();
     if (!l) { cx.fillStyle = '#3a3e46'; rr(k.x + 3, hitY + 2, k.w - 6, bkH - 10, 3); cx.fill(); }
     if (target.has(k.m) && !l) { cx.fillStyle = `rgba(255,214,107,${0.45 + 0.4 * pulse})`; rr(k.x, hitY, k.w, bkH, 4); cx.fill(); }
+    if (S.stickers[k.m] != null) { cx.fillStyle = STICK[S.stickers[k.m]]; cx.beginPath(); cx.arc(k.x + k.w / 2, hitY + bkH * 0.72, Math.min(9, k.w * 0.32), 0, 6.29); cx.fill(); }
     if (kbdLabels && kbdRev[k.m]) { cx.fillStyle = '#cfd7d4'; cx.font = '500 10px Fredoka, system-ui'; cx.fillText(kbdRev[k.m].toUpperCase(), k.x + k.w / 2, hitY + bkH - 10); }
   }
   cx.fillStyle = '#8b1426'; cx.fillRect(0, hitY, W, 4);
@@ -529,7 +536,8 @@ function release(m) { if (!S.down.has(m)) return; const d = S.down.get(m); S.dow
 const ptrs = new Map();
 cv.addEventListener('pointerdown', e => {
   ensureAudio(); const r = cv.getBoundingClientRect(), m = keyFromXY(e.clientX - r.left, e.clientY - r.top);
-  if (m == null) { if (!S.playing && $('#start').hidden) play(); return; }
+  if (m == null) { if (!S.playing && $('#start').hidden && !S.stickerEdit) play(); return; }
+  if (S.stickerEdit) { const c = S.stickers[m]; if (c == null) S.stickers[m] = 0; else if (c + 1 < STICK.length) S.stickers[m] = c + 1; else delete S.stickers[m]; store.set('stickers', S.stickers); toast(nameOf(m, true) + ': ' + (S.stickers[m] == null ? 'no sticker' : STICK_N[S.stickers[m]] + ' sticker') + '. Tap again to change color.', 1600); e.preventDefault(); return; }
   try { cv.setPointerCapture(e.pointerId); } catch (_) {}
   ptrs.set(e.pointerId, m); press(m, 'touch'); e.preventDefault();
 });
@@ -814,6 +822,10 @@ $('#songList').onclick = e => { const b = e.target.closest('button[data-id]'); i
 $('#setBtn').onclick = () => { if (S.playing) pause(); openSheet('#settings'); };
 $('#rAgain').onclick = () => { hideSheets(); restart(true); };
 $('#rPick').onclick = () => { hideSheets(); renderSongs(); openSheet('#picker'); };
+function stickMode(on) { S.stickerEdit = on; $('#stickDone').hidden = !on; if (on) { hideSheets(); if (S.playing) pause(); showStart(false); toast('Tap a key to give it a sticker color (tap again to change). Match the stickers on your piano.', 5000); } else showStart(true); }
+$('#stickEdit').onclick = () => stickMode(true);
+$('#stickDone').onclick = () => stickMode(false);
+$('#stickClear').onclick = () => { S.stickers = {}; store.set('stickers', {}); toast('Stickers cleared', 1500); };
 $('#micBtn').onclick = micToggle;
 $('#midiKbBtn').onclick = midiConnect;
 $('#midiKbBtn').hidden = !navigator.requestMIDIAccess;
@@ -850,7 +862,7 @@ function frame(now) {
 
 function start(d) {
   d = d || {};
-  loadMine();
+  loadMine(); S.stickers = store.get('stickers', {});
   spd.value = S.speed; $('#speedOut').textContent = Math.round(S.speed * 100) + '%';
   $('#sens').value = S.sens; $('#look').value = S.look; $('#vol').value = S.vol;
   document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === (d.mode || S.mode)));
